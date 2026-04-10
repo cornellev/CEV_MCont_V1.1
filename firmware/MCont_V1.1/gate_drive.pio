@@ -1,0 +1,36 @@
+; Program name
+.program gate_drive
+
+.wrap_target
+
+pull block
+out pins, 6 [31]
+nop [31]
+out pins, 6
+
+.wrap
+
+% c-sdk {
+static inline void gate_drive_program_init(PIO pio, uint sm, uint offset, uint pin) {
+
+    pio_sm_config c = gate_drive_program_get_default_config(offset);
+
+    sm_config_set_out_pins(&c, pin, 6);
+    sm_config_set_out_shift(&c, true, false, 32); // shift right = LSB first
+    
+    // Set the pin direction to output at the PIO (6 pins)
+    pio_sm_set_consecutive_pindirs(pio, sm, pin, 6, true);
+
+    // Set this pin's GPIO function (connect PIO to the pad)
+    pio_gpio_init(pio, pin);    // GPIO 4 = en_pins[0]
+    pio_gpio_init(pio, pin+3);  // GPIO 7 = en_pins[1]
+    pio_gpio_init(pio, pin+4);  // GPIO 8 = en_pins[2]
+    // GPIO 5, 6, 9 stay as SIO
+
+    // Load our configuration, and jump to the start of the program
+    pio_sm_init(pio, sm, offset, &c);
+
+    // Set the state machine running (commented out, I'll start this in the C)
+    // pio_sm_set_enabled(pio, sm, true);
+}
+%}
